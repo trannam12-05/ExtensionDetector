@@ -1,0 +1,11 @@
+{
+  "chrome_whitelist": [
+    "nmmhkkegccagdldgiimedpiccmgmieda",
+    "ghbmnnjlpmmgmbagagbihiofdahloflj"
+  ],
+  "vscode_whitelist": [
+    "ms-python.python",
+    "ms-vscode.cpptools",
+    "vscjava.vscode-java-pack"
+  ]
+}

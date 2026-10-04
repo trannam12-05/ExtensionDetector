@@ -6,7 +6,7 @@ Nguyên mẫu Python/Tkinter nghiên cứu việc kiểm kê extension Google Ch
 
 Đọc hoặc tải [Báo cáo BTL ExtensionDetector](Bao_cao_BTL_ExtensionDetector.docx).
 
-Báo cáo trình bày cơ sở lý thuyết, các module hiện có, thiết kế whitelist, ma trận kiểm thử và các hạn chế được xác định khi rà soát mã nguồn. Những thông tin nhóm còn thiếu và kết quả thử nghiệm chưa thực hiện được đánh dấu trong báo cáo.
+Báo cáo trình bày cơ sở lý thuyết, các module hiện có, thiết kế whitelist, ma trận kiểm thử và các hạn chế được xác định khi rà soát mã nguồn. Thông tin học phần và sinh viên đã được điền; kết quả thử nghiệm chưa thực hiện được đánh dấu rõ trong báo cáo.
 
 ## Thành phần
 

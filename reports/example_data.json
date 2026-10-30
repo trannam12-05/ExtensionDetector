@@ -1,0 +1,17 @@
+{
+  "source": "Dữ liệu giả lập do tác giả báo cáo tạo; không phải kết quả quét hay khảo sát người dùng thật.",
+  "target_user": "U0",
+  "extensions": [
+    {"key": "python", "platform": "VS Code", "id": "ms-python.python", "name": "Python", "icon": "PY"},
+    {"key": "cpp", "platform": "VS Code", "id": "ms-vscode.cpptools", "name": "C/C++", "icon": "C++"},
+    {"key": "java", "platform": "VS Code", "id": "vscjava.vscode-java-pack", "name": "Extension Pack for Java", "icon": "JAVA"},
+    {"key": "chrome_a", "platform": "Chrome", "id": "nmmhkkegccagdldgiimedpiccmgmieda", "name": "Chrome A (nhãn minh họa)", "icon": "A"},
+    {"key": "chrome_b", "platform": "Chrome", "id": "ghbmnnjlpmmgmbagagbihiofdahloflj", "name": "Chrome B (nhãn minh họa)", "icon": "B"}
+  ],
+  "users": [
+    {"id": "U0", "extensions": ["python", "cpp", "chrome_b"]},
+    {"id": "U1", "extensions": ["python", "java", "chrome_a"]},
+    {"id": "U2", "extensions": ["python", "cpp"]},
+    {"id": "U3", "extensions": ["java", "chrome_a"]}
+  ]
+}

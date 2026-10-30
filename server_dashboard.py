@@ -53,8 +53,8 @@ class DashboardGiaoVien:
         self.bang_du_lieu.heading("bat_dau", text="Giờ Bắt Đầu")
         self.bang_du_lieu.heading("ket_thuc", text="Giờ Kết Thúc")
         self.bang_du_lieu.heading("tinh_trang", text="Đánh Giá")
-        self.bang_du_lieu.heading("hinh_thuc", text="Hình Thức Gian Lận")
-        self.bang_du_lieu.heading("gio_vi_pham", text="Thời Gian Vi Phạm")
+        self.bang_du_lieu.heading("hinh_thuc", text="Tín Hiệu Cần Rà Soát")
+        self.bang_du_lieu.heading("gio_vi_pham", text="Thời Gian Ghi Nhận")
 
         self.bang_du_lieu.column("ip", width=115, anchor="center")
         self.bang_du_lieu.column("msv", width=95, anchor="center")
@@ -91,6 +91,7 @@ class DashboardGiaoVien:
         da_bat_dau_thi = du_lieu.get("da_bat_dau_thi", False)
         hinh_thuc = du_lieu.get("hinh_thuc_vi_pham")
         so_ext_sai = du_lieu.get("so_extension_trai_phep", 0)
+        loi_quet = du_lieu.get("loi_quet", [])
 
         # Định dạng thời gian hiển thị (chỉ lấy HH:MM:SS cho gọn bảng)
         t_bd = du_lieu.get("thoi_gian_bat_dau", "")
@@ -111,11 +112,11 @@ class DashboardGiaoVien:
             trang_thai = "Chờ Vào Thi"
             danh_gia = "Sẵn Sàng"
             hinh_thuc_hien_thi = "Chưa mở web thi"
-        elif hinh_thuc or so_ext_sai > 0:
+        elif hinh_thuc or so_ext_sai > 0 or loi_quet:
             tag = "vi_pham"
             trang_thai = "Đang Làm Bài"
-            danh_gia = "VI PHẠM!"
-            hinh_thuc_hien_thi = hinh_thuc if hinh_thuc else f"{so_ext_sai} Extension cấm"
+            danh_gia = "CẦN RÀ SOÁT"
+            hinh_thuc_hien_thi = hinh_thuc if hinh_thuc else f"{so_ext_sai} mục chưa được duyệt"
         else:
             tag = "an_toan"
             trang_thai = "Đang Làm Bài"
@@ -150,11 +151,15 @@ class DashboardGiaoVien:
         noi_dung += f"- Giờ bắt đầu vào web thi: {du_lieu.get('thoi_gian_bat_dau', 'Chưa vào')}\n"
         noi_dung += f"- Giờ hết giờ quy định: {du_lieu.get('thoi_gian_ket_thuc_du_kien', 'Chưa có')}\n\n"
 
-        if du_lieu.get("hinh_thuc_vi_pham"):
-            noi_dung += f"LẬP BIÊN BẢN VI PHẠM:\n"
-            noi_dung += f"- Thời gian vi phạm: {du_lieu.get('thoi_gian_vi_pham')}\n"
-            noi_dung += f"- Hình thức: {du_lieu.get('hinh_thuc_vi_pham')}\n"
-            noi_dung += f"- Chi tiết vết tích: {du_lieu.get('chi_tiet_vi_pham')}\n\n"
+        if du_lieu.get("hinh_thuc_vi_pham") or du_lieu.get("loi_quet"):
+            noi_dung += f"CÁC TÍN HIỆU CẦN RÀ SOÁT:\n"
+            if du_lieu.get("thoi_gian_vi_pham"):
+                noi_dung += f"- Thời gian ghi nhận: {du_lieu.get('thoi_gian_vi_pham')}\n"
+            noi_dung += f"- Tín hiệu: {du_lieu.get('hinh_thuc_vi_pham', 'Lỗi khi quét')}\n"
+            noi_dung += f"- Chi tiết: {du_lieu.get('chi_tiet_vi_pham')}\n"
+            for loi in du_lieu.get("loi_quet", []):
+                noi_dung += f"- Lỗi quét {loi.get('loai')}: {loi.get('duong_dan')} — {loi.get('loi')}\n"
+            noi_dung += "\nĐây là kết quả hỗ trợ rà soát, không phải kết luận tự động về vi phạm.\n\n"
 
         messagebox.showinfo("Báo Cáo Chi Tiết Máy Thi", noi_dung)
 

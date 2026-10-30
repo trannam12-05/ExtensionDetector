@@ -33,7 +33,8 @@ class BoBaoCaoForensic:
         return None
 
     def tao_du_lieu_forensic(self, danh_sach_ket_qua, thong_tin_ai=None):
-        so_luong_vi_pham = sum(1 for item in danh_sach_ket_qua if item.get("trang_thai") == "TRÁI PHÉP")
+        so_muc_chua_duyet = sum(1 for item in danh_sach_ket_qua if item.get("trang_thai") == "CHƯA ĐƯỢC PHÊ DUYỆT")
+        so_muc_khong_xac_dinh = sum(1 for item in danh_sach_ket_qua if item.get("trang_thai") == "KHÔNG XÁC ĐỊNH")
         thoi_gian_hien_tai = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         du_lieu = {
@@ -44,9 +45,10 @@ class BoBaoCaoForensic:
             },
             "thong_ke": {
                 "tong_so_extension": len(danh_sach_ket_qua),
-                "hop_le": len(danh_sach_ket_qua) - so_luong_vi_pham,
-                "trai_phep": so_luong_vi_pham,
-                "ket_luan": "VI PHẠM QUY CHẾ THI" if so_luong_vi_pham > 0 or thong_tin_ai else "AN TOÀN"
+                "duoc_phep": sum(1 for item in danh_sach_ket_qua if item.get("trang_thai") == "ĐƯỢC PHÉP"),
+                "chua_duoc_phe_duyet": so_muc_chua_duyet,
+                "khong_xac_dinh": so_muc_khong_xac_dinh,
+                "ket_luan": "CẦN GIÁM THỊ RÀ SOÁT" if so_muc_chua_duyet or so_muc_khong_xac_dinh or thong_tin_ai else "ĐÃ ĐỐI CHIẾU ALLOWLIST"
             },
             "canh_bao_ai": bool(thong_tin_ai),
             "thong_tin_ai": thong_tin_ai,

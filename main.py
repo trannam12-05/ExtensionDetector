@@ -1,14 +1,11 @@
-import os
-import sys
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
+from tkinter import ttk, messagebox
 from datetime import datetime, timedelta
 
 from scanner import BoQuetExtension
 from reporter import BoBaoCaoForensic
 from ai_monitor import GiamSatThiSinhThoiGianThuc
 
-MAT_KHAU_GIAM_THI = "giaovien123"
 THOI_GIAN_LAM_BAI_PHUT = 90  # Thời gian làm bài tiêu chuẩn (phút)
 
 class UngDungThiSinh:
@@ -96,6 +93,7 @@ class UngDungThiSinh:
 
         self.bang_du_lieu.tag_configure("hop_le", foreground="#2e7d32")
         self.bang_du_lieu.tag_configure("trai_phep", foreground="#c62828", font=("TkDefaultFont", 9, "bold"))
+        self.bang_du_lieu.tag_configure("khong_xac_dinh", foreground="#ef6c00")
 
     def ket_noi_may_giao_vien(self):
         ip = self.bo_bao_cao.tu_dong_do_tim_may_chu(thoi_gian_cho=1.5)
@@ -143,11 +141,11 @@ class UngDungThiSinh:
         """GỬI MINH CHỨNG KÈM THỜI GIAN VI PHẠM CHÍNH XÁC VỀ MÁY GIÁO VIÊN."""
         self.gui_du_lieu_ve_giao_vien(hinh_thuc_vi_pham=hinh_thuc, chi_tiet=chi_tiet, thoi_gian_vp=thoi_gian_vp)
         self.cua_so.after(0, lambda: messagebox.showwarning(
-            "CẢNH BÁO VI PHẠM PHÒNG THI",
+            "Tín hiệu cần giám thị rà soát",
             f"THỜI GIAN PHÁT HIỆN: {thoi_gian_vp}\n"
             f"HÀNH VI: {hinh_thuc}\n\n"
             f"Chi tiết: {chi_tiet}\n\n"
-            "Dữ liệu vi phạm đã được đồng bộ lên máy chủ giáo viên!"
+            "Đây là tín hiệu tự động, chưa phải kết luận vi phạm."
         ))
 
     def thuc_hien_quet_extension(self):
@@ -155,18 +153,11 @@ class UngDungThiSinh:
             self.bang_du_lieu.delete(dong)
 
         self.ket_qua_extension = self.bo_quet.quet_toan_bo()
-        hinh_thuc_ext = None
-        chi_tiet_ext = None
-        thoi_gian_vp = None
+        can_ra_soat = any(m["trang_thai"] != self.bo_quet.DUOC_PHEP or "tín hiệu cần rà soát" in m.get("ly_do", "") for m in self.ket_qua_extension)
 
         for muc in self.ket_qua_extension:
-            la_trai_phep = muc["trang_thai"] == "TRÁI PHÉP"
-            tag = "trai_phep" if la_trai_phep else "hop_le"
-
-            if la_trai_phep and not hinh_thuc_ext:
-                hinh_thuc_ext = "Cài Extension mạng/AI"
-                chi_tiet_ext = f"{muc['loai']} - {muc['ten']} ({muc.get('ly_do','')})"
-                thoi_gian_vp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            status = muc["trang_thai"]
+            tag = "hop_le" if status == self.bo_quet.DUOC_PHEP else "trai_phep" if status == self.bo_quet.CHUA_PHE_DUYET else "khong_xac_dinh"
 
             self.bang_du_lieu.insert("", "end", values=(
                 muc["loai"],
@@ -177,7 +168,15 @@ class UngDungThiSinh:
                 muc.get("ly_do", "")
             ), tags=(tag,))
 
-        self.gui_du_lieu_ve_giao_vien(hinh_thuc_vi_pham=hinh_thuc_ext, chi_tiet=chi_tiet_ext, thoi_gian_vp=thoi_gian_vp)
+        details = [f"{m['loai']} - {m['ten']}: {m['trang_thai']} ({m['ly_do']})" for m in self.ket_qua_extension if m["trang_thai"] != self.bo_quet.DUOC_PHEP or "tín hiệu cần rà soát" in m.get("ly_do", "")]
+        if self.bo_quet.loi_quet:
+            details.extend(f"Lỗi quét {e['loai']} tại {e['duong_dan']}: {e['loi']}" for e in self.bo_quet.loi_quet)
+            can_ra_soat = True
+        self.gui_du_lieu_ve_giao_vien(
+            hinh_thuc_vi_pham="Có mục cần giám thị rà soát" if can_ra_soat else None,
+            chi_tiet="\n".join(details) if details else None,
+            thoi_gian_vp=datetime.now().strftime("%Y-%m-%d %H:%M:%S") if can_ra_soat else None,
+        )
 
     def gui_du_lieu_ve_giao_vien(self, hinh_thuc_vi_pham=None, chi_tiet=None, thoi_gian_vp=None):
         du_lieu = {
@@ -189,7 +188,8 @@ class UngDungThiSinh:
             "thoi_gian_ket_thuc_du_kien": self.thoi_gian_ket_thuc_du_kien,
             "ten_may_tinh": self.bo_bao_cao.ten_may_tinh,
             "tai_khoan_windows": self.bo_bao_cao.ten_nguoi_dung,
-            "so_extension_trai_phep": sum(1 for x in self.ket_qua_extension if x.get("trang_thai") == "TRÁI PHÉP"),
+            "so_extension_trai_phep": sum(1 for x in self.ket_qua_extension if x.get("trang_thai") == self.bo_quet.CHUA_PHE_DUYET),
+            "loi_quet": self.bo_quet.loi_quet,
             "danh_sach_extension": self.ket_qua_extension,
             "hinh_thuc_vi_pham": hinh_thuc_vi_pham,
             "chi_tiet_vi_pham": chi_tiet,
@@ -198,23 +198,8 @@ class UngDungThiSinh:
         self.bo_bao_cao.gui_ve_server(du_lieu)
 
     def chan_hanh_vi_tat_app(self):
-        nhap_pass = simpledialog.askstring(
-            "Xác Thực Giám Thị",
-            "CẢNH BÁO: Tự ý tắt ứng dụng sẽ khiến MÁY TÍNH BỊ TẮT NGUỒN NGAY LẬP TỨC!\nNhập mật khẩu giám thị:",
-            show="*"
-        )
-        if nhap_pass == MAT_KHAU_GIAM_THI:
-            self.bo_giam_sat.dung_lai()
-            self.cua_so.destroy()
-            sys.exit(0)
-        else:
-            self.gui_du_lieu_ve_giao_vien(
-                hinh_thuc_vi_pham="Cố tình thoát phần mềm",
-                chi_tiet="Học sinh bấm tắt phần mềm hoặc nhập sai mật khẩu giám thị",
-                thoi_gian_vp=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            )
-            os.system("shutdown /s /f /t 0")
-            sys.exit(0)
+        self.bo_giam_sat.dung_lai()
+        self.cua_so.destroy()
 
 if __name__ == "__main__":
     cua_so = tk.Tk()

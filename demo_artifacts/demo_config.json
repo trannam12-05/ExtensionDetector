@@ -1,0 +1,10 @@
+{
+  "chrome_whitelist": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "vscode_whitelist": [
+    "demo.allowed-helper"
+  ],
+  "chrome_user_data_dir": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\Chrome User Data",
+  "vscode_extensions_dir": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\VS Code extensions"
+}

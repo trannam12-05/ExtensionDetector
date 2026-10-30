@@ -1,201 +1,193 @@
-import os
 import json
+import os
 import re
 
+
 class BoQuetExtension:
+    """Kiểm kê extension và đối chiếu theo ID với allowlist."""
+
+    DUOC_PHEP = "ĐƯỢC PHÉP"
+    CHUA_PHE_DUYET = "CHƯA ĐƯỢC PHÊ DUYỆT"
+    KHONG_XAC_DINH = "KHÔNG XÁC ĐỊNH"
+
     def __init__(self, duong_dan_cau_hinh="config.json"):
         self.duong_dan_cau_hinh = duong_dan_cau_hinh
+        if not os.path.isabs(self.duong_dan_cau_hinh):
+            self.duong_dan_cau_hinh = os.path.join(os.path.dirname(os.path.abspath(__file__)), self.duong_dan_cau_hinh)
         self.duong_dan_appdata = os.environ.get("LOCALAPPDATA", "")
         self.duong_dan_userprofile = os.environ.get("USERPROFILE", "")
+        self.loi_quet = []
+        self.chinh_sach_loi = None
+        self.cau_hinh = self._doc_cau_hinh()
 
-        # Tập từ khóa nhận diện các công cụ hỗ trợ AI / Tra cứu tự động
-        self.tu_khoa_ai = [
-            "copilot", "chatgpt", "openai", "gemini", "claude", 
-            "deepseek", "codeium", "tabnine", "blackbox", "ai assistant",
-            "intellicode", "supermaven", "cursor", "ask ai", "ai autocomplete"
-        ]
-
-    def kiem_tra_mang_va_ai_chrome(self, duong_dan_manifest):
-        """Phân tích manifest.json của Chrome để tìm dấu hiệu dùng mạng hoặc AI."""
-        if not os.path.exists(duong_dan_manifest):
-            return False, "Không tìm thấy manifest"
-
+    def _doc_cau_hinh(self):
         try:
-            with open(duong_dan_manifest, "r", encoding="utf-8", errors="ignore") as f:
-                du_lieu = json.load(f)
+            with open(self.duong_dan_cau_hinh, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                raise ValueError("Cấu hình phải là một JSON object")
+            for key in ("chrome_whitelist", "vscode_whitelist"):
+                values = data.get(key)
+                if not isinstance(values, list) or any(not isinstance(x, str) for x in values):
+                    raise ValueError(f"{key} phải là danh sách chuỗi")
+            return data
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            self.chinh_sach_loi = f"Không đọc được allowlist: {exc}"
+            return {}
 
-            ten = str(du_lieu.get("name", "")).lower()
-            mo_ta = str(du_lieu.get("description", "")).lower()
+    @staticmethod
+    def _doc_json(path):
+        with open(path, "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("Metadata phải là JSON object")
+        return data
 
-            # 1. Kiểm tra từ khóa AI trong tên hoặc mô tả
-            for tu in self.tu_khoa_ai:
-                if tu in ten or tu in mo_ta:
-                    return True, f"Tích hợp AI ({tu})"
-
-            # 2. Kiểm tra quyền truy cập mạng (Network permissions)
-            quyen_han = du_lieu.get("permissions", [])
-            quyen_host = du_lieu.get("host_permissions", [])
-            quyen_tong = [str(p).lower() for p in (quyen_han + quyen_host)]
-
-            cac_quyen_nguy_hiem = [
-                "webrequest", "webrequestblocking", "declarativenetrequest",
-                "<all_urls>", "http://*/*", "https://*/*"
-            ]
-
-            for quyen in cac_quyen_nguy_hiem:
-                if quyen in quyen_tong:
-                    return True, f"Quyền truy cập mạng ({quyen})"
-
-            # Kiểm tra URL cụ thể trong host_permissions
-            for p in quyen_tong:
-                if p.startswith("http://") or p.startswith("https://") or p.startswith("*://"):
-                    return True, f"Kết nối máy chủ ngoài ({p})"
-
-            return False, "Chỉ chạy offline / An toàn"
-
-        except Exception as e:
-            return False, f"Lỗi phân tích: {str(e)}"
-
-    def kiem_tra_mang_va_ai_vscode(self, duong_dan_package):
-        """Phân tích package.json của VS Code để nhận diện Extension AI hoặc gọi API ngoài."""
-        if not os.path.exists(duong_dan_package):
-            return False, "Không tìm thấy package.json"
-
-        try:
-            with open(duong_dan_package, "r", encoding="utf-8", errors="ignore") as f:
-                du_lieu = json.load(f)
-
-            ten = str(du_lieu.get("name", "")).lower()
-            ten_hien_thi = str(du_lieu.get("displayName", "")).lower()
-            mo_ta = str(du_lieu.get("description", "")).lower()
-            tu_khoa = [str(k).lower() for k in du_lieu.get("keywords", [])]
-
-            chuoi_nhan_dien = f"{ten} {ten_hien_thi} {mo_ta} {' '.join(tu_khoa)}"
-
-            # 1. Nhận diện dấu vết AI qua từ khóa và metadata
-            for tu in self.tu_khoa_ai:
-                if tu in chuoi_nhan_dien:
-                    return True, f"Công cụ lập trình AI ({tu})"
-
-            # 2. Nhận diện API Language Model của VS Code (VS Code Copilot / Chat API)
-            contributes = du_lieu.get("contributes", {})
-            cac_muc_ai_vscode = ["chatParticipants", "languageModelTools", "interactiveSession"]
-            for muc in cac_muc_ai_vscode:
-                if muc in contributes:
-                    return True, f"Sử dụng VS Code AI API ({muc})"
-
-            # 3. Kiểm tra extension phụ thuộc (nếu kế thừa từ GitHub Copilot)
-            phu_thuoc = du_lieu.get("extensionDependencies", [])
-            for dep in phu_thuoc:
-                if "copilot" in str(dep).lower():
-                    return True, f"Phụ thuộc module Copilot ({dep})"
-
-            return False, "Tiện ích cục bộ / An toàn"
-
-        except Exception as e:
-            return False, f"Lỗi phân tích: {str(e)}"
-
-    def quet_chrome(self):
-        """Quét Chrome và lọc extension có nguy cơ mạng/AI."""
-        danh_sach = []
-        duong_dan_user_data = os.path.join(self.duong_dan_appdata, r"Google\Chrome\User Data")
-        if not os.path.exists(duong_dan_user_data):
-            return danh_sach
-
-        danh_sach_profile = ["Default"]
-        try:
-            for muc in os.listdir(duong_dan_user_data):
-                if muc.startswith("Profile ") and os.path.isdir(os.path.join(duong_dan_user_data, muc)):
-                    danh_sach_profile.append(muc)
-        except Exception:
-            pass
-
-        for profile in danh_sach_profile:
-            thu_muc_ext = os.path.join(duong_dan_user_data, profile, "Extensions")
-            if not os.path.exists(thu_muc_ext):
+    @staticmethod
+    def _chon_phien_ban(id_dir, directories):
+        """Ưu tiên phiên bản khai báo trong manifest; fallback so sánh tên số."""
+        def key(name):
+            parts = re.findall(r"\d+|\D+", name)
+            return tuple((0, int(p)) if p.isdigit() else (1, p.casefold()) for p in parts)
+        if not directories:
+            return None
+        candidates = []
+        for directory in directories:
+            try:
+                manifest = BoQuetExtension._doc_json(os.path.join(id_dir, directory, "manifest.json"))
+                declared = str(manifest.get("version", ""))
+                if declared:
+                    candidates.append((key(declared), key(directory), directory))
+            except (OSError, ValueError, json.JSONDecodeError):
                 continue
+        return max(candidates)[2] if candidates else max(directories, key=key)
 
-            for ext_id in os.listdir(thu_muc_ext):
-                duong_dan_id = os.path.join(thu_muc_ext, ext_id)
-                if not os.path.isdir(duong_dan_id):
-                    continue
+    def _phan_loai(self, platform_key, extension_id, metadata_ok=True, signal=""):
+        if not metadata_ok:
+            return self.KHONG_XAC_DINH, signal or "Metadata không đọc được"
+        if self.chinh_sach_loi:
+            return self.KHONG_XAC_DINH, self.chinh_sach_loi
+        allowlist = {x.casefold() for x in self.cau_hinh.get(platform_key, [])}
+        if extension_id and extension_id.casefold() in allowlist:
+            ly_do = "Khớp ID trong allowlist"
+            if signal:
+                ly_do += f"; tín hiệu cần rà soát: {signal}"
+            return self.DUOC_PHEP, ly_do
+        if not extension_id:
+            return self.KHONG_XAC_DINH, "Thiếu định danh để đối chiếu allowlist"
+        ly_do = "ID không có trong allowlist"
+        if signal:
+            ly_do += f"; tín hiệu cần rà soát: {signal}"
+        return self.CHUA_PHE_DUYET, ly_do
 
-                cac_phien_ban = [d for d in os.listdir(duong_dan_id) if os.path.isdir(os.path.join(duong_dan_id, d))]
-                if not cac_phien_ban:
-                    continue
+    @staticmethod
+    def _tin_hieu_chrome(metadata):
+        text = f"{metadata.get('name', '')} {metadata.get('description', '')}".casefold()
+        keywords = ("copilot", "chatgpt", "openai", "gemini", "claude", "deepseek", "codeium", "tabnine", "blackbox", "cursor")
+        for word in keywords:
+            if word in text:
+                return f"Từ khóa {word} trong metadata"
+        permissions = metadata.get("permissions", [])
+        host_permissions = metadata.get("host_permissions", [])
+        permissions = (permissions if isinstance(permissions, list) else []) + (host_permissions if isinstance(host_permissions, list) else [])
+        for permission in permissions:
+            value = str(permission).casefold()
+            if value in {"webrequest", "webrequestblocking", "declarativenetrequest", "<all_urls>", "http://*/*", "https://*/*"} or value.startswith(("http://", "https://", "*://")):
+                return f"Khai báo quyền/host {permission}"
+        return ""
 
-                phien_ban = cac_phien_ban[-1]
-                duong_dan_manifest = os.path.join(duong_dan_id, phien_ban, "manifest.json")
+    @staticmethod
+    def _tin_hieu_vscode(metadata):
+        text = " ".join(str(metadata.get(k, "")) for k in ("name", "displayName", "description", "keywords")).casefold()
+        for word in ("copilot", "chatgpt", "openai", "gemini", "claude", "deepseek", "codeium", "tabnine", "blackbox", "cursor"):
+            if word in text:
+                return f"Từ khóa {word} trong metadata"
+        contributes = metadata.get("contributes", {})
+        if isinstance(contributes, dict):
+            for key in ("chatParticipants", "languageModelTools", "interactiveSession"):
+                if key in contributes:
+                    return f"Khai báo VS Code API {key}"
+        return ""
 
-                ten_ext = ext_id
-                if os.path.exists(duong_dan_manifest):
-                    try:
-                        with open(duong_dan_manifest, "r", encoding="utf-8", errors="ignore") as f:
-                            du_lieu = json.load(f)
-                            ten_goc = du_lieu.get("name", ext_id)
-                            ten_ext = ten_goc if not ten_goc.startswith("__MSG_") else f"{ten_goc} ({ext_id})"
-                    except Exception:
-                        pass
+    def _ban_ghi_loi(self, platform, path, message):
+        self.loi_quet.append({"loai": platform, "duong_dan": path, "loi": str(message)})
 
-                co_nguy_co, ly_do = self.kiem_tra_mang_va_ai_chrome(duong_dan_manifest)
-                trang_thai = "TRÁI PHÉP" if co_nguy_co else "HỢP LỆ"
-
-                danh_sach.append({
-                    "loai": "Google Chrome",
-                    "id": ext_id,
-                    "ten": ten_ext,
-                    "phien_ban": phien_ban,
-                    "trang_thai": trang_thai,
-                    "ly_do": ly_do,
-                    "duong_dan": duong_dan_id,
-                    "profile": profile
-                })
-        return danh_sach
-
-    def quet_vscode(self):
-        """Quét VS Code và lọc extension có nguy cơ mạng/AI."""
-        danh_sach = []
-        duong_dan_exts = os.path.join(self.duong_dan_userprofile, ".vscode", "extensions")
-        if not os.path.exists(duong_dan_exts):
-            return danh_sach
-
-        for thu_muc in os.listdir(duong_dan_exts):
-            duong_dan_ext = os.path.join(duong_dan_exts, thu_muc)
-            if not os.path.isdir(duong_dan_ext):
+    def quet_chrome(self, user_data_dir=None):
+        results = []
+        root = user_data_dir or self.cau_hinh.get("chrome_user_data_dir") or os.path.join(self.duong_dan_appdata, "Google", "Chrome", "User Data")
+        if not os.path.isdir(root):
+            self._ban_ghi_loi("Google Chrome", root, "Không tìm thấy hoặc không truy cập được User Data")
+            return results
+        try:
+            profiles = ["Default"] + sorted(n for n in os.listdir(root) if n.startswith("Profile ") and os.path.isdir(os.path.join(root, n)))
+        except OSError as exc:
+            self._ban_ghi_loi("Google Chrome", root, exc)
+            return results
+        for profile in profiles:
+            ext_root = os.path.join(root, profile, "Extensions")
+            if not os.path.isdir(ext_root):
                 continue
-
-            duong_dan_pkg = os.path.join(duong_dan_ext, "package.json")
-            id_ext = thu_muc
-            ten_ext = thu_muc
-            phien_ban = "N/A"
-
-            if os.path.exists(duong_dan_pkg):
+            try:
+                extension_ids = os.listdir(ext_root)
+            except OSError as exc:
+                self._ban_ghi_loi("Google Chrome", ext_root, exc)
+                continue
+            for extension_id in extension_ids:
+                id_dir = os.path.join(ext_root, extension_id)
+                if not os.path.isdir(id_dir):
+                    continue
                 try:
-                    with open(duong_dan_pkg, "r", encoding="utf-8", errors="ignore") as f:
-                        du_lieu = json.load(f)
-                        ten_goi = du_lieu.get("name", "")
-                        nha_phat_trien = du_lieu.get("publisher", "")
-                        if nha_phat_trien and ten_goi:
-                            id_ext = f"{nha_phat_trien}.{ten_goi}"
-                        ten_ext = du_lieu.get("displayName", du_lieu.get("name", thu_muc))
-                        phien_ban = du_lieu.get("version", "N/A")
-                except Exception:
-                    pass
+                    versions = [n for n in os.listdir(id_dir) if os.path.isdir(os.path.join(id_dir, n))]
+                    version_dir = self._chon_phien_ban(id_dir, versions)
+                    if not version_dir:
+                        raise FileNotFoundError("Không tìm thấy thư mục phiên bản")
+                    manifest_path = os.path.join(id_dir, version_dir, "manifest.json")
+                    metadata = self._doc_json(manifest_path)
+                    version = str(metadata.get("version", version_dir))
+                    name = str(metadata.get("name", extension_id))
+                    status, reason = self._phan_loai("chrome_whitelist", extension_id, signal=self._tin_hieu_chrome(metadata))
+                except (OSError, ValueError, json.JSONDecodeError) as exc:
+                    version, name = "N/A", extension_id
+                    status, reason = self._phan_loai("chrome_whitelist", extension_id, metadata_ok=False, signal=str(exc))
+                    self._ban_ghi_loi("Google Chrome", id_dir, exc)
+                results.append({"loai": "Google Chrome", "id": extension_id, "ten": name, "phien_ban": version,
+                                "trang_thai": status, "ly_do": reason, "duong_dan": id_dir, "profile": profile})
+        return results
 
-            co_nguy_co, ly_do = self.kiem_tra_mang_va_ai_vscode(duong_dan_pkg)
-            trang_thai = "TRÁI PHÉP" if co_nguy_co else "HỢP LỆ"
-
-            danh_sach.append({
-                "loai": "VS Code",
-                "id": id_ext,
-                "ten": ten_ext,
-                "phien_ban": phien_ban,
-                "trang_thai": trang_thai,
-                "ly_do": ly_do,
-                "duong_dan": duong_dan_ext,
-                "profile": "Default"
-            })
-        return danh_sach
+    def quet_vscode(self, extensions_dir=None):
+        results = []
+        root = extensions_dir or self.cau_hinh.get("vscode_extensions_dir") or os.path.join(self.duong_dan_userprofile, ".vscode", "extensions")
+        if not os.path.isdir(root):
+            self._ban_ghi_loi("VS Code", root, "Không tìm thấy hoặc không truy cập được thư mục extensions")
+            return results
+        try:
+            directories = os.listdir(root)
+        except OSError as exc:
+            self._ban_ghi_loi("VS Code", root, exc)
+            return results
+        for folder in directories:
+            path = os.path.join(root, folder)
+            if not os.path.isdir(path):
+                continue
+            package_path = os.path.join(path, "package.json")
+            try:
+                metadata = self._doc_json(package_path)
+                name = str(metadata.get("name", ""))
+                publisher = str(metadata.get("publisher", ""))
+                extension_id = f"{publisher}.{name}" if publisher and name else ""
+                display_name = str(metadata.get("displayName", name or folder))
+                version = str(metadata.get("version", "N/A"))
+                status, reason = self._phan_loai("vscode_whitelist", extension_id, signal=self._tin_hieu_vscode(metadata))
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                extension_id, display_name, version = folder, folder, "N/A"
+                status, reason = self._phan_loai("vscode_whitelist", extension_id, metadata_ok=False, signal=str(exc))
+                self._ban_ghi_loi("VS Code", path, exc)
+            results.append({"loai": "VS Code", "id": extension_id or folder, "ten": display_name,
+                            "phien_ban": version, "trang_thai": status, "ly_do": reason,
+                            "duong_dan": path, "profile": "Default"})
+        return results
 
     def quet_toan_bo(self):
+        self.loi_quet = []
+        self.cau_hinh = self._doc_cau_hinh()
         return self.quet_chrome() + self.quet_vscode()

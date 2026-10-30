@@ -4,13 +4,13 @@ Nguyên mẫu Python/Tkinter nghiên cứu việc kiểm kê extension Google Ch
 
 ## Báo cáo bài tập lớn
 
-Đọc hoặc tải [Báo cáo BTL ExtensionDetector](Bao_cao_BTL_ExtensionDetector.docx).
+Đọc hoặc tải [Báo cáo BTL ExtensionDetector](BaoCaoExtension.docx).
 
-Báo cáo trình bày cơ sở lý thuyết, các module hiện có, thiết kế whitelist, ma trận kiểm thử và các hạn chế được xác định khi rà soát mã nguồn. Thông tin học phần và sinh viên đã được điền; kết quả thử nghiệm chưa thực hiện được đánh dấu rõ trong báo cáo.
+Báo cáo trình bày cơ sở lý thuyết, kiến trúc, mã nguồn chính và kết quả mô phỏng bằng fixture tổng hợp. Các số đo mô phỏng được phân biệt với kết quả thử nghiệm trên máy/phòng thi thật.
 
 ## Thành phần
 
-- `scanner.py`: Đọc metadata extension từ các thư mục Chrome/VS Code mặc định.
+- `scanner.py`: Đọc metadata extension Chrome/VS Code, phân loại theo allowlist trong `config.json`, ghi nhận trạng thái chưa xác định và lỗi quét.
 - `main.py`: Giao diện thí sinh, điểm danh, quét khi bắt đầu ca thi và gửi snapshot.
 - `reporter.py`: Tạo thông tin máy/thời gian, tìm máy chủ qua UDP và gửi JSON qua HTTP.
 - `ai_monitor.py`: Theo dõi tiêu đề cửa sổ đang hoạt động bằng heuristic.
@@ -37,8 +37,8 @@ Máy chạy ứng dụng thí sinh và máy giám thị cần kết nối cùng 
 
 Đây là nguyên mẫu nghiên cứu, **chưa sẵn sàng triển khai cho kỳ thi thật**:
 
-- Scanner hiện phân loại bằng một số heuristic về từ khóa và metadata; chưa đọc và đối chiếu whitelist trong `config.json`. Vì vậy, trạng thái hiển thị chưa phải kết quả kiểm tra chính sách được phép.
-- Scanner chỉ dò một số thư mục mặc định, chưa bảo đảm bao phủ mọi profile hoặc vị trí cài tùy chỉnh. Giao diện chỉ quét khi ca thi bắt đầu, chưa theo dõi extension được cài sau đó.
-- Kết nối dashboard hiện dùng HTTP và UDP chưa có xác thực; dữ liệu dashboard chưa được lưu bền vững.
-- `main.py` hiện có mật khẩu giám thị viết cứng và nhánh đóng ứng dụng/nhập sai có thể gọi lệnh tắt máy Windows. **Không sử dụng nhánh này trên máy đang làm việc.** Cần loại bỏ hành vi tắt máy và gia cố xác thực trước khi thử nghiệm thực tế.
+- Scanner hiện đọc một số profile Chrome mặc định và thư mục extension VS Code mặc định hoặc theo cấu hình; chưa bao phủ mọi profile, user, bản portable/Insider hay mọi vị trí cài tùy chỉnh. Giao diện quét khi bắt đầu ca thi, chưa theo dõi extension cài sau đó.
+- Heuristic từ khóa/quyền khai báo chỉ tạo tín hiệu rà soát, có thể có dương tính giả hoặc âm tính giả; metadata không chứng minh hành vi runtime.
+- Kết nối dashboard dùng HTTP và UDP chưa có xác thực; dữ liệu dashboard chưa được lưu bền vững. Không triển khai trong kỳ thi thật trước khi bổ sung xác thực, mã hóa và quy trình lưu trữ phù hợp.
+- Các ảnh và số đo mô phỏng trong báo cáo dùng fixture tổng hợp, không phải kết quả trên máy thí sinh thật.
 - Cảnh báo tự động chỉ là tín hiệu để giám thị xem xét, không tự chứng minh hành vi vi phạm. Cần thông báo rõ phạm vi thu thập, bảo vệ dữ liệu cá nhân và tuân thủ quy định của đơn vị tổ chức.

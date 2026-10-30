@@ -1,0 +1,7 @@
+{
+  "publisher": "demo",
+  "name": "allowed-helper",
+  "displayName": "Demo Allowed Helper",
+  "version": "1.0.0",
+  "description": "Synthetic allowlisted extension"
+}

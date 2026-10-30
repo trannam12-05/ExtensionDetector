@@ -1,0 +1,102 @@
+{
+  "simulation_only": true,
+  "generated_at_local": "2026-10-30 16:21:00",
+  "scope": "Synthetic fixtures and simulated window titles; no real extensions or websites used",
+  "fixture_ids": {
+    "chrome_allowed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "chrome_unapproved": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "vscode_allowed": "demo.allowed-helper",
+    "vscode_broken": "demo.broken-metadata"
+  },
+  "extensions": [
+    {
+      "loai": "Google Chrome",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ten": "Demo Reference Helper",
+      "phien_ban": "1.0.0",
+      "trang_thai": "ĐƯỢC PHÉP",
+      "ly_do": "Khớp ID trong allowlist; tín hiệu cần rà soát: Khai báo quyền/host https://reference.example.test/*",
+      "duong_dan": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\Chrome User Data\\Default\\Extensions\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "profile": "Default"
+    },
+    {
+      "loai": "Google Chrome",
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "ten": "Demo ChatGPT Assistant",
+      "phien_ban": "1.0.0",
+      "trang_thai": "CHƯA ĐƯỢC PHÊ DUYỆT",
+      "ly_do": "ID không có trong allowlist; tín hiệu cần rà soát: Từ khóa chatgpt trong metadata",
+      "duong_dan": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\Chrome User Data\\Default\\Extensions\\bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "profile": "Default"
+    },
+    {
+      "loai": "VS Code",
+      "id": "demo.allowed-helper",
+      "ten": "Demo Allowed Helper",
+      "phien_ban": "1.0.0",
+      "trang_thai": "ĐƯỢC PHÉP",
+      "ly_do": "Khớp ID trong allowlist",
+      "duong_dan": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\VS Code extensions\\demo.allowed-helper-1.0.0",
+      "profile": "Default"
+    },
+    {
+      "loai": "VS Code",
+      "id": "demo.broken-metadata-1.0.0",
+      "ten": "demo.broken-metadata-1.0.0",
+      "phien_ban": "N/A",
+      "trang_thai": "KHÔNG XÁC ĐỊNH",
+      "ly_do": "Expecting value: line 1 column 32 (char 31)",
+      "duong_dan": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\VS Code extensions\\demo.broken-metadata-1.0.0",
+      "profile": "Default"
+    }
+  ],
+  "scan_errors": [
+    {
+      "loai": "VS Code",
+      "duong_dan": "D:\\ExtensionDetector\\demo_artifacts\\fixtures\\VS Code extensions\\demo.broken-metadata-1.0.0",
+      "loi": "Expecting value: line 1 column 32 (char 31)"
+    }
+  ],
+  "incidents": [
+    {
+      "loai": "Sử dụng công cụ AI",
+      "chi_tiet": "Cửa sổ: 'ChatGPT - Google Chrome [MÔ PHỎNG]'",
+      "thoi_gian": "2026-10-30 16:20:52",
+      "nguon": "Tiêu đề cửa sổ giả lập; không mở trang AI/web thật"
+    },
+    {
+      "loai": "Truy cập web ngoài phạm vi",
+      "chi_tiet": "Cửa sổ: 'example.test - Google Chrome [MÔ PHỎNG]'",
+      "thoi_gian": "2026-10-30 16:20:56",
+      "nguon": "Tiêu đề cửa sổ giả lập; không mở trang AI/web thật"
+    }
+  ],
+  "screenshots": [
+    {
+      "caption": "Kết quả quét extension giả lập",
+      "path": "D:\\ExtensionDetector\\demo_artifacts\\screenshots\\01_ket_qua_quet_gia_lap.png",
+      "width": 1506,
+      "height": 859
+    },
+    {
+      "caption": "Tín hiệu cần giám thị rà soát",
+      "path": "D:\\ExtensionDetector\\demo_artifacts\\screenshots\\02_canh_bao_ai.png",
+      "width": 402,
+      "height": 205
+    },
+    {
+      "caption": "Tín hiệu cần giám thị rà soát",
+      "path": "D:\\ExtensionDetector\\demo_artifacts\\screenshots\\03_canh_bao_web_ngoai.png",
+      "width": 423,
+      "height": 205
+    },
+    {
+      "caption": "Dashboard ghi nhận tín hiệu giả lập",
+      "path": "D:\\ExtensionDetector\\demo_artifacts\\screenshots\\04_dashboard_can_ra_soat.png",
+      "width": 1296,
+      "height": 759
+    }
+  ],
+  "dashboard_payload_localhost": true,
+  "not_real_exam_or_violation": true
+}

@@ -1,0 +1,29 @@
+{
+  "simulation_only": true,
+  "fixture_records": 4,
+  "known_labeled_records": 3,
+  "confusion_matrix": {
+    "TP": 1,
+    "FP": 0,
+    "FN": 0,
+    "TN": 2
+  },
+  "precision_percent": 100.0,
+  "recall_percent": 100.0,
+  "chrome_profiles_found": 1,
+  "chrome_profiles_configured": 1,
+  "vscode_profile_coverage": "N/A: scanner uses a single extensions directory, not named profiles",
+  "scan_runs": 30,
+  "scan_ms_median": 1.1696000001393259,
+  "scan_ms_min": 0.9940999989339616,
+  "scan_ms_max": 1.757900001393864,
+  "metadata_parse_errors": 1,
+  "metadata_total": 4,
+  "parse_error_percent": 25.0,
+  "lan_loopback_success": 5,
+  "lan_loopback_attempts": 5,
+  "offline_failures_detected": 5,
+  "offline_attempts": 5,
+  "lan_send_ms_median": 13.925499999459134,
+  "scope": "Synthetic fixtures only; dashboard and reporter loopback localhost; offline case closed localhost port."
+}

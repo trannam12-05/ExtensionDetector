@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Demo Reference Helper",
+  "version": "1.0.0",
+  "description": "Synthetic allowlisted reference extension",
+  "host_permissions": [
+    "https://reference.example.test/*"
+  ]
+}

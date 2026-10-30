@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Demo ChatGPT Assistant",
+  "version": "1.0.0",
+  "description": "Synthetic AI extension for the simulation only",
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "permissions": [
+    "storage"
+  ]
+}

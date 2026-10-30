@@ -2,6 +2,7 @@ import os
 import time
 import threading
 import ctypes
+import unicodedata
 from datetime import datetime
 
 class GiamSatThiSinhThoiGianThuc:
@@ -16,7 +17,9 @@ class GiamSatThiSinhThoiGianThuc:
 
         # Danh mục trang web thi hợp lệ
         self.danh_sach_web_thi = [
-            "code.ptit", "db.ptit", "vnoi", "spoj"
+            "code.ptit", "code.ptit.edu.vn", "code ptit",
+            "db.ptit", "db ptit", "ptit.edu.vn",
+            "vnoi", "spoj", "codeptit"
         ]
 
         # Danh mục công cụ AI
@@ -29,6 +32,19 @@ class GiamSatThiSinhThoiGianThuc:
         self.danh_sach_trinh_duyet = [
             "google chrome", "microsoft edge", "firefox", "cốc cốc", "brave", "opera"
         ]
+
+    def chuan_hoa_chuoi(self, chuoi):
+        chuoi = chuoi.lower()
+        chuoi = unicodedata.normalize("NFD", chuoi)
+        chuoi = "".join(ch for ch in chuoi if unicodedata.category(ch) != "Mn")
+        return "".join(ch for ch in chuoi if ch.isalnum())
+
+    def da_chua_web_thi(self, chuoi):
+        chuoi_chuan = self.chuan_hoa_chuoi(chuoi)
+        for trang in self.danh_sach_web_thi:
+            if self.chuan_hoa_chuoi(trang) in chuoi_chuan:
+                return True
+        return False
 
     def lay_tieu_de_cua_so_active(self):
         hwnd = ctypes.windll.user32.GetForegroundWindow()
@@ -46,11 +62,12 @@ class GiamSatThiSinhThoiGianThuc:
             return
 
         chuoi = tieu_de.lower()
+        chuoi_chuan = self.chuan_hoa_chuoi(chuoi)
         la_trinh_duyet = any(b in chuoi for b in self.danh_sach_trinh_duyet)
 
         # 1. KÍCH HOẠT CA THI KHI HỌC SINH MỞ ĐÚNG TRANG THI
         if not self.da_vao_web_thi:
-            if la_trinh_duyet and any(trang in chuoi for trang in self.danh_sach_web_thi):
+            if la_trinh_duyet and self.da_chua_web_thi(chuoi):
                 self.da_vao_web_thi = True
                 self.thoi_gian_bat_dau = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 if self.callback_bat_dau_thi:
@@ -70,7 +87,7 @@ class GiamSatThiSinhThoiGianThuc:
         # Vi phạm 2: Đang dùng trình duyệt nhưng vào trang ngoài danh mục thi
         if la_trinh_duyet:
             # Cho phép tab mới trống hoặc các trang web thi
-            la_hop_le = any(trang in chuoi for trang in self.danh_sach_web_thi) or any(t in chuoi for t in ["new tab", "tab mới", "about:blank"])
+            la_hop_le = self.da_chua_web_thi(chuoi) or any(t in chuoi_chuan for t in ["newtab", "aboutblank", "tabmoi"])
             if not la_hop_le:
                 if self.callback_vi_pham:
                     self.callback_vi_pham("Truy cập web ngoài phạm vi", f"Cửa sổ: '{tieu_de}'", thoi_diem_hien_tai)
